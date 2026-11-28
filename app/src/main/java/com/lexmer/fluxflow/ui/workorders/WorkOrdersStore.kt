@@ -18,7 +18,7 @@ import java.io.IOException
 
 internal class WorkOrdersStore(
     private val repository: WorkOrderRepository,
-    connection: SyncConnection,
+    private val connection: SyncConnection,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = MutableStateFlow(
@@ -28,10 +28,12 @@ internal class WorkOrdersStore(
         ),
     )
     val state = mutableState.asStateFlow()
+    private var latestGeneration = 0L
 
     init {
         scope.launch {
             connection.state.collect { status ->
+                if (!status.isOnline) latestGeneration++
                 reduce(Change.ConnectionChanged(status.isOnline))
                 if (status.isOnline) request(state.value.filter)
             }
@@ -54,6 +56,11 @@ internal class WorkOrdersStore(
     }
 
     private fun request(filter: WorkOrderFilter) {
+        val connectionSnapshot = connection.state.value
+        if (!connectionSnapshot.isOnline) return
+
+        val requestGeneration = ++latestGeneration
+        val requestRevision = connectionSnapshot.revision
         reduce(Change.LoadStarted(filter))
         scope.launch {
             val result = try {
@@ -61,7 +68,13 @@ internal class WorkOrdersStore(
             } catch (_: IOException) {
                 LoadResult.Failed
             }
-            reduce(Change.LoadFinished(result))
+            reduce(
+                Change.LoadFinished(
+                    generation = requestGeneration,
+                    connectionRevision = requestRevision,
+                    result = result,
+                ),
+            )
         }
     }
 
@@ -71,7 +84,15 @@ internal class WorkOrdersStore(
                 is Change.ConnectionChanged -> current.connection(change.online)
                 is Change.OfflineFilterSelected -> current.selectOffline(change.filter)
                 is Change.LoadStarted -> current.loading(change.filter)
-                is Change.LoadFinished -> current.complete(change.result)
+                is Change.LoadFinished -> {
+                    if (change.generation != latestGeneration ||
+                        change.connectionRevision != connection.state.value.revision
+                    ) {
+                        current
+                    } else {
+                        current.complete(change.result)
+                    }
+                }
             }
         }
     }
@@ -80,6 +101,10 @@ internal class WorkOrdersStore(
         data class ConnectionChanged(val online: Boolean) : Change
         data class OfflineFilterSelected(val filter: WorkOrderFilter) : Change
         data class LoadStarted(val filter: WorkOrderFilter) : Change
-        data class LoadFinished(val result: LoadResult<WorkOrder>) : Change
+        data class LoadFinished(
+            val generation: Long,
+            val connectionRevision: Long,
+            val result: LoadResult<WorkOrder>,
+        ) : Change
     }
 }
