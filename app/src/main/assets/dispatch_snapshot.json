@@ -1,0 +1,21 @@
+{
+  "sites": [
+    {"id":"NS-14","name":"Northgate Pump Station","address":"42 Carver Road","contact":"Amelia Brooks","status":"ACTIVE","accessNotes":"Enter through the west service gate. Sign in at the control room."},
+    {"id":"RW-07","name":"Riverwalk Distribution Center","address":"118 Wharf Avenue","contact":"Isaac Moreno","status":"ACTIVE","accessNotes":"Use Dock 3 for contractor access. High-visibility clothing is required on the floor."},
+    {"id":"GH-22","name":"Grove Hill Clinic","address":"9 Laurel Lane","contact":"Maya Osei","status":"ACTIVE","accessNotes":"Check in at reception before accessing the plant room."},
+    {"id":"WL-03","name":"Westline Depot","address":"77 Stockton Road","contact":"Nina Patel","status":"INACTIVE","accessNotes":"The depot is closed. Arrange access through the facilities desk."},
+    {"id":"EP-18","name":"Eastpoint Water Tower","address":"210 Mill Street","contact":"Eli Walsh","status":"ACTIVE","accessNotes":"Park outside the fenced area. Collect the gate key from the duty operator."},
+    {"id":"HN-05","name":"Harbor North Yard","address":"16 Breakwater Drive","contact":"Jon Bell","status":"INACTIVE","accessNotes":"No routine visits are scheduled. Contact dispatch for an escorted visit."}
+  ],
+  "workOrders": [
+    {"id":"WO-2841","siteId":"NS-14","title":"Inspect outlet pressure sensor","assignedTo":"Riley Chen","scheduledFor":"Mon · 08:30","status":"OPEN","notes":"Compare the transmitter reading against the mechanical gauge. Record both values on the service sheet."},
+    {"id":"WO-2844","siteId":"GH-22","title":"Replace air handler prefilters","assignedTo":"Alex Grant","scheduledFor":"Mon · 10:00","status":"OPEN","notes":"Bring four 20 × 25 filters. The morning maintenance window ends at noon."},
+    {"id":"WO-2848","siteId":"RW-07","title":"Test emergency exit lighting","assignedTo":"Morgan Diaz","scheduledFor":"Mon · 13:30","status":"OPEN","notes":"Start at the outbound docks and work toward the north stairwell."},
+    {"id":"WO-2850","siteId":"EP-18","title":"Check telemetry cabinet seals","assignedTo":"Riley Chen","scheduledFor":"Tue · 09:00","status":"OPEN","notes":"Check the bottom cable glands after last week's heavy rain."},
+    {"id":"WO-2853","siteId":"RW-07","title":"Verify loading bay interlock","assignedTo":"Morgan Diaz","scheduledFor":"Tue · 11:00","status":"OPEN","notes":"Coordinate with the dock lead before closing the bay for the test."},
+    {"id":"WO-2835","siteId":"GH-22","title":"Reset basement leak alarm","assignedTo":"Alex Grant","scheduledFor":"Fri · 09:15","status":"COMPLETED","notes":"Alarm reset after the trap was cleared. No standing water remained."},
+    {"id":"WO-2832","siteId":"NS-14","title":"Calibrate inlet flow meter","assignedTo":"Riley Chen","scheduledFor":"Thu · 14:00","status":"COMPLETED","notes":"Meter readings are within tolerance across the operating range."},
+    {"id":"WO-2827","siteId":"WL-03","title":"Record final utility readings","assignedTo":"Morgan Diaz","scheduledFor":"Wed · 10:30","status":"COMPLETED","notes":"Final readings were sent to facilities before the site was taken out of service."},
+    {"id":"WO-2821","siteId":"EP-18","title":"Inspect perimeter gate latch","assignedTo":"Riley Chen","scheduledFor":"Tue · 15:00","status":"COMPLETED","notes":"Adjusted the strike plate and verified the latch closes securely."}
+  ]
+}
