@@ -52,15 +52,18 @@ internal class DispatchSnapshot(
     )
 
     private suspend fun <T> read(decode: (JSONObject) -> T): T = withContext(io) {
-        val json = assets.open("dispatch_snapshot.json").bufferedReader().use { it.readText() }
         try {
-            decode(JSONObject(json))
+            val index = readAsset("dispatch/snapshot_index.json")
+            decode(readAsset(index.getString("snapshotAsset")))
         } catch (error: JSONException) {
             throw IOException("Invalid dispatch snapshot", error)
         } catch (error: IllegalArgumentException) {
             throw IOException("Invalid dispatch snapshot value", error)
         }
     }
+
+    private fun readAsset(path: String): JSONObject =
+        assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
 
     private fun <T> JSONArray.mapObjects(decode: (JSONObject) -> T): List<T> =
         List(length()) { index -> decode(getJSONObject(index)) }
