@@ -6,6 +6,11 @@
     <string name="offline">Offline</string>
     <string name="go_offline">Go offline</string>
     <string name="reconnect">Reconnect</string>
+    <string name="dispatch_diagnostics_action">Diagnostics</string>
+    <string name="dispatch_diagnostics_title">Dispatch diagnostics</string>
+    <string name="dispatch_diagnostics_loading">Reading the bundled sync capture…</string>
+    <string name="dispatch_diagnostics_failed">Couldn’t load dispatch diagnostics.</string>
+    <string name="dispatch_diagnostics_summary">Recorded events: %1$d\nServer errors: %2$d\nLast event: %3$s</string>
     <string name="refresh">Refresh</string>
     <string name="retry">Retry</string>
     <string name="offline_board_message">Sync is paused. Reconnect to load results.</string>

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.lexmer.fluxflow.ui.board.DispatchDiagnosticsDialog
 import com.lexmer.fluxflow.ui.sites.SitesScreen
 import com.lexmer.fluxflow.ui.sites.SitesViewModel
 import com.lexmer.fluxflow.ui.theme.FluxFlowTheme
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private fun FluxFlowContent() {
         FluxFlowTheme {
             var destination by rememberSaveable { mutableStateOf(Destination.WORK_ORDERS) }
+            var showDiagnostics by rememberSaveable { mutableStateOf(false) }
             val connection by fluxFlow.connection.state.collectAsStateWithLifecycle()
             val online = connection.isOnline
 
@@ -74,6 +76,9 @@ class MainActivity : ComponentActivity() {
                     TopAppBar(
                         title = { Text(stringResource(R.string.app_name)) },
                         actions = {
+                            TextButton(onClick = { showDiagnostics = true }) {
+                                Text(stringResource(R.string.dispatch_diagnostics_action))
+                            }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -124,6 +129,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+            if (showDiagnostics) {
+                DispatchDiagnosticsDialog(fluxFlow.diagnostics) { showDiagnostics = false }
             }
         }
     }

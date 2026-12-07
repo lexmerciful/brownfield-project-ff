@@ -17,6 +17,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "DISPATCH_DIAGNOSTICS_ASSET", "\"dispatch/qa_dispatch_replay.ndjson\"")
     }
 
     buildTypes {
@@ -32,6 +33,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }

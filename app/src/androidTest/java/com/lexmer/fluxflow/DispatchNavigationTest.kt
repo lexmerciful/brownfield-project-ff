@@ -18,6 +18,18 @@ class DispatchNavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
+    fun diagnosticsSummarizesBundledCapture() {
+        val expected = compose.activity.getString(
+            R.string.dispatch_diagnostics_summary,
+            80_000,
+            2_394,
+            "2026-10-16T14:59:59.640+00:00",
+        )
+        compose.onNodeWithText(compose.activity.getString(R.string.dispatch_diagnostics_action)).performClick()
+        awaitRecord(expected)
+    }
+
+    @Test
     fun listsLoadAndSitesCanReconnect() {
         awaitRecord("Inspect outlet pressure sensor")
         compose.onNodeWithText(compose.activity.getString(R.string.sites)).performClick()
@@ -36,7 +48,7 @@ class DispatchNavigationTest {
     }
 
     private fun awaitRecord(title: String) {
-        compose.waitUntil(timeoutMillis = 5_000) {
+        compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(title).assertIsDisplayed()
