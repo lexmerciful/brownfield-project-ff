@@ -22,6 +22,7 @@ android {
 
     buildTypes {
         release {
+            buildConfigField("String", "DISPATCH_DIAGNOSTICS_ASSET", "\"dispatch/dispatch_diagnostics_summary.json\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
