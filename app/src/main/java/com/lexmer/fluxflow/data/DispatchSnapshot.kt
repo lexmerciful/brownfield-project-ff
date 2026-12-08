@@ -34,28 +34,37 @@ internal class DispatchSnapshot(
     private var inFlight: Deferred<SnapshotData>? = null
 
     val workOrders = WorkOrderRepository { filter ->
-        read { snapshot ->
-            val sitesById = snapshot.getJSONArray("sites").mapObjects(::readSite).associateBy(Site::id)
-            snapshot.getJSONArray("workOrders").mapObjects { order ->
-                val siteId = order.getString("siteId")
-                val site = sitesById[siteId] ?: throw JSONException("Unknown site: \$siteId")
-                WorkOrder(
-                    id = order.getString("id"),
-                    title = order.getString("title"),
-                    siteName = site.name,
-                    assignedTo = order.getString("assignedTo"),
-                    scheduledFor = order.getString("scheduledFor"),
-                    status = WorkOrderStatus.valueOf(order.getString("status")),
-                    notes = order.getString("notes"),
-                )
-            }.filter(filter::matches)
+        val snapshot = awaitSnapshot()
+        withContext(io) {
+            snapshot.workOrders.getOrThrow().filter(filter::matches)
         }
     }
 
     val sites = SiteRepository { filter ->
-        read { snapshot ->
-            snapshot.getJSONArray("sites").mapObjects(::readSite).filter(filter::matches)
+        val snapshot = awaitSnapshot()
+        withContext(io) { snapshot.sites.filter(filter::matches) }
+    }
+
+    private suspend fun awaitSnapshot(): SnapshotData {
+        val request = synchronized(inFlightLock) {
+            val current = inFlight
+            if (current != null && !current.isCompleted) {
+                current
+            } else {
+                val next = loadScope.async(start = CoroutineStart.LAZY) {
+                    loadSnapshot()
+                }
+                inFlight = next
+                next.invokeOnCompletion {
+                    synchronized(inFlightLock) {
+                        if (inFlight === next) inFlight = null
+                    }
+                }
+                next
+            }
         }
+        request.start()
+        return request.await()
     }
 
     private fun readSite(site: JSONObject) = Site(
@@ -66,17 +75,6 @@ internal class DispatchSnapshot(
         status = SiteStatus.valueOf(site.getString("status")),
         accessNotes = site.getString("accessNotes"),
     )
-
-    private suspend fun <T> read(decode: (JSONObject) -> T): T = withContext(io) {
-        try {
-            val index = readAsset("dispatch/snapshot_index.json")
-            decode(readAsset(index.getString("snapshotAsset")))
-        } catch (error: JSONException) {
-            throw IOException("Invalid dispatch snapshot", error)
-        } catch (error: IllegalArgumentException) {
-            throw IOException("Invalid dispatch snapshot value", error)
-        }
-    }
 
     private suspend fun loadSnapshot(): SnapshotData = validateSnapshot {
         val index = readAsset("dispatch/snapshot_index.json")
