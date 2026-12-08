@@ -1,0 +1,10 @@
+{
+  "sites": [
+    {"id":"S-A","name":"North Station","address":"1 North Road","contact":"Avery","status":"ACTIVE","accessNotes":"Front gate"},
+    {"id":"S-I","name":"South Depot","address":"2 South Road","contact":"Morgan","status":"INACTIVE","accessNotes":"Closed"}
+  ],
+  "workOrders": [
+    {"id":"WO-OPEN","siteId":"S-A","title":"Inspect pump","assignedTo":"Avery","scheduledFor":"Mon","status":"OPEN","notes":"Bring gauge"},
+    {"id":"WO-DONE","siteId":"S-I","title":"Record readings","assignedTo":"Morgan","scheduledFor":"Tue","status":"COMPLETED","notes":"Filed"}
+  ]
+}

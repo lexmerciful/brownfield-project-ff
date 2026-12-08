@@ -1,0 +1,8 @@
+{
+  "sites": [
+    {"id":"S-A","name":"North Station Annex","address":"3 North Road","contact":"Avery","status":"ACTIVE","accessNotes":"Side gate"}
+  ],
+  "workOrders": [
+    {"id":"WO-OPEN","siteId":"S-A","title":"Inspect pump","assignedTo":"Avery","scheduledFor":"Mon","status":"OPEN","notes":"Bring gauge"}
+  ]
+}
