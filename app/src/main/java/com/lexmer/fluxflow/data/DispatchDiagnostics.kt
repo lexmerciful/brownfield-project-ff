@@ -1,12 +1,14 @@
 package com.lexmer.fluxflow.data
 
 import android.content.res.AssetManager
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.IOException
 import java.io.BufferedReader
+import java.io.IOException
+import java.io.InputStream
 
 internal data class DispatchDiagnosticsSummary(
     val eventCount: Int,
@@ -15,12 +17,15 @@ internal data class DispatchDiagnosticsSummary(
 )
 
 internal class DispatchDiagnostics(
-    private val assets: AssetManager,
+    private val openAsset: (String) -> InputStream,
     private val assetPath: String,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    suspend fun load(): DispatchDiagnosticsSummary = withContext(Dispatchers.IO) {
+    constructor(assets: AssetManager, assetPath: String) : this({ assets.open(it) }, assetPath)
+
+    suspend fun load(): DispatchDiagnosticsSummary = withContext(io) {
         try {
-            assets.open(assetPath).bufferedReader().use { reader ->
+            openAsset(assetPath).bufferedReader().use { reader ->
                 when {
                     assetPath.endsWith(".ndjson") -> readNdjsonSummary(reader)
                     assetPath.endsWith(".json") -> readCompactSummary(reader)
@@ -37,6 +42,7 @@ internal class DispatchDiagnostics(
         var serverErrorCount = 0
         var lastEventAt = ""
         for (line in reader.lineSequence()) {
+            if (line.isBlank()) continue
             val event = JSONObject(line)
             eventCount++
             if (event.getInt("responseCode") in 500..599) serverErrorCount++
