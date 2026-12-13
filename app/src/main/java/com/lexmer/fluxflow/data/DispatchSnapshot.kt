@@ -1,6 +1,7 @@
 package com.lexmer.fluxflow.data
 
 import android.content.res.AssetManager
+import androidx.compose.animation.core.snap
 import com.lexmer.fluxflow.domain.Site
 import com.lexmer.fluxflow.domain.SiteStatus
 import com.lexmer.fluxflow.domain.WorkOrder
@@ -17,7 +18,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
 
 internal class DispatchSnapshot(
     private val readText: suspend (String) -> String,
@@ -28,22 +28,9 @@ internal class DispatchSnapshot(
         readText = { path -> assets.open(path).bufferedReader().use { it.readText() } },
     )
 
-    // FluxFlowApplication owns this snapshot for the process lifetime.
     private val loadScope = CoroutineScope(SupervisorJob() + io)
     private val inFlightLock = Any()
     private var inFlight: Deferred<SnapshotData>? = null
-
-    val workOrders = WorkOrderRepository { filter ->
-        val snapshot = awaitSnapshot()
-        withContext(io) {
-            snapshot.workOrders.getOrThrow().filter(filter::matches)
-        }
-    }
-
-    val sites = SiteRepository { filter ->
-        val snapshot = awaitSnapshot()
-        withContext(io) { snapshot.sites.filter(filter::matches) }
-    }
 
     private suspend fun awaitSnapshot(): SnapshotData {
         val request = synchronized(inFlightLock) {
@@ -67,6 +54,20 @@ internal class DispatchSnapshot(
         return request.await()
     }
 
+    val workOrders = WorkOrderRepository { filter ->
+        val snapshot = awaitSnapshot()
+        withContext(io) {
+            snapshot.workOrders.getOrThrow().filter(filter::matches)
+        }
+    }
+
+    val sites = SiteRepository { filter ->
+        val snapshot = awaitSnapshot()
+        withContext(io) {
+            snapshot.sites.filter(filter::matches)
+        }
+    }
+
     private fun readSite(site: JSONObject) = Site(
         id = site.getString("id"),
         name = site.getString("name"),
@@ -75,19 +76,6 @@ internal class DispatchSnapshot(
         status = SiteStatus.valueOf(site.getString("status")),
         accessNotes = site.getString("accessNotes"),
     )
-
-    private suspend fun loadSnapshot(): SnapshotData = validateSnapshot {
-        val index = readAsset("dispatch/snapshot_index.json")
-        val snapshot = readAsset(index.getString("snapshotAsset"))
-        val sites = snapshot.getJSONArray("sites").mapObjects(::readSite)
-        // Sites can still load when only the work-order section is invalid.
-        val workOrders = try {
-            Result.success(validateSnapshot { readWorkOrders(snapshot, sites) })
-        } catch (error: IOException) {
-            Result.failure(error)
-        }
-        SnapshotData(sites, workOrders)
-    }
 
     private inline fun <T> validateSnapshot(decode: () -> T): T = try {
         decode()
@@ -102,6 +90,7 @@ internal class DispatchSnapshot(
         return snapshot.getJSONArray("workOrders").mapObjects { order ->
             val siteId = order.getString("siteId")
             val site = sitesById[siteId] ?: throw JSONException("Unknown site: $siteId")
+
             WorkOrder(
                 id = order.getString("id"),
                 title = order.getString("title"),
@@ -112,6 +101,20 @@ internal class DispatchSnapshot(
                 notes = order.getString("notes"),
             )
         }
+    }
+
+    private suspend fun loadSnapshot(): SnapshotData = validateSnapshot {
+        val index = readAsset("dispatch/snapshot_index.json")
+        val snapshot = readAsset(index.getString("snapshotAsset"))
+        val sites = snapshot.getJSONArray("sites").mapObjects(::readSite)
+
+        val workOrders = try {
+            Result.success(validateSnapshot { readWorkOrders(snapshot, sites) })
+        } catch (error: IOException) {
+            Result.failure(error)
+        }
+
+        SnapshotData(sites, workOrders)
     }
 
     private suspend fun readAsset(path: String): JSONObject {
